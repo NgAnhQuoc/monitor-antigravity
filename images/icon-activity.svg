@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Bar chart with sync arrow overlay — represents quota monitoring -->
+  <!-- Bars -->
+  <rect x="2" y="13" width="4" height="9" rx="0.5" fill="currentColor" stroke="none" opacity="0.9"/>
+  <rect x="8" y="8"  width="4" height="14" rx="0.5" fill="currentColor" stroke="none" opacity="0.9"/>
+  <rect x="14" y="4" width="4" height="18" rx="0.5" fill="currentColor" stroke="none" opacity="0.9"/>
+  <!-- Small sync arrow top-right to hint at refresh/retry -->
+  <path d="M20 2 a3 3 0 0 1 3 3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+  <polyline points="20,1 20,4 23,4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

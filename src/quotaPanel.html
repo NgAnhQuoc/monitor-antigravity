@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Quota Usage Tracker</title>
+<style>
+  /* ── Reset & fonts ─────────────────────────────────────── */
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    min-height: 100vh;
+    padding: 0 0 40px;
+  }
+
+  /* ── Header ────────────────────────────────────────────── */
+  .header {
+    background: linear-gradient(135deg, #161b22 0%, #1c2128 100%);
+    border-bottom: 1px solid #21262d;
+    padding: 24px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .header-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .header-icon {
+    width: 44px;
+    height: 44px;
+    background: linear-gradient(135deg, #4F8EF7, #7C3AED);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 16px rgba(79,142,247,0.3);
+  }
+
+  .header h1 {
+    font-size: 1.35rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #e6edf3, #8b949e);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-sub {
+    font-size: 0.78rem;
+    color: #6e7681;
+    margin-top: 2px;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* ── Buttons ───────────────────────────────────────────── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s ease;
+    letter-spacing: 0.01em;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #4F8EF7, #3B6FD4);
+    color: #fff;
+    box-shadow: 0 2px 10px rgba(79,142,247,0.3);
+  }
+  .btn-primary:hover {
+    background: linear-gradient(135deg, #5F9EFF, #4B7FE4);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(79,142,247,0.45);
+  }
+
+  .btn-ghost {
+    background: rgba(240,246,252,0.06);
+    color: #8b949e;
+    border: 1px solid rgba(240,246,252,0.1);
+  }
+  .btn-ghost:hover {
+    background: rgba(240,246,252,0.1);
+    color: #e6edf3;
+  }
+
+  .btn svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .btn.spinning svg { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Main content ─────────────────────────────────────── */
+  .content { padding: 32px; max-width: 1100px; margin: 0 auto; }
+
+  /* ── Summary cards ─────────────────────────────────────── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .summary-card {
+    background: linear-gradient(135deg, #161b22, #1c2128);
+    border: 1px solid #21262d;
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+  }
+  .summary-card:hover {
+    transform: translateY(-2px);
+    border-color: #30363d;
+  }
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 14px 14px 0 0;
+  }
+  .summary-card.blue::before  { background: linear-gradient(90deg, #4F8EF7, #7C3AED); }
+  .summary-card.green::before { background: linear-gradient(90deg, #34D399, #059669); }
+  .summary-card.amber::before { background: linear-gradient(90deg, #F59E0B, #D97706); }
+  .summary-card.red::before   { background: linear-gradient(90deg, #F87171, #EF4444); }
+
+  .card-label {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6e7681;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .card-value {
+    font-size: 2rem;
+    font-weight: 700;
+    margin: 8px 0 4px;
+    line-height: 1;
+  }
+  .card-sub { font-size: 0.78rem; color: #6e7681; }
+
+  /* ── Last refreshed ────────────────────────────────────── */
+  .refresh-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 20px;
+    color: #6e7681;
+    font-size: 0.78rem;
+  }
+  .refresh-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #34D399;
+    box-shadow: 0 0 8px #34D399;
+  }
+  .refresh-dot.live {
+    animation: pulse 2s infinite;
+  }
+  .refresh-dot.cached { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+  .refresh-dot.empty { background: #94a3b8; box-shadow: none; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Section title ─────────────────────────────────────── */
+  .section-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #8b949e;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #21262d;
+  }
+
+  /* ── Model cards ────────────────────────────────────────── */
+  .models-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 18px;
+  }
+
+  .model-card {
+    background: #161b22;
+    border: 1px solid #21262d;
+    border-radius: 14px;
+    padding: 22px;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+  }
+  .model-card:hover {
+    border-color: #30363d;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+  }
+  .model-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 14px;
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 0%, var(--card-glow, transparent) 0%, transparent 70%);
+  }
+  .model-card:hover::after { opacity: 1; }
+
+  .model-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 22px;
+  }
+
+  .model-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .model-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    box-shadow: 0 0 10px var(--dot-color, #4F8EF7);
+  }
+
+  .model-name {
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #e6edf3;
+  }
+
+  /* ── Progress bars ─────────────────────────────────────── */
+  .metric-block { margin-bottom: 14px; }
+  .metric-block:last-child { margin-bottom: 0; }
+
+  .metric-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .metric-label { font-size: 0.8rem; color: #8b949e; font-weight: 500; }
+  .metric-values {
+    font-size: 0.75rem;
+    color: #6e7681;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .metric-used { font-weight: 700; color: #e6edf3; font-size: 0.95rem; }
+  .metric-limit { color: #484f58; }
+
+  .progress-track {
+    height: 8px;
+    background: #21262d;
+    border-radius: 99px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 6px; height: 100%;
+    background: rgba(255,255,255,0.35);
+    border-radius: 99px;
+  }
+
+  /* ── Percent badge ─────────────────────────────────────── */
+  .pct-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    margin-left: 6px;
+    min-width: 46px;
+  }
+  .pct-low    { background: rgba(52,211,153,0.15); color: #34D399; }
+  .pct-medium { background: rgba(245,158,11,0.15); color: #F59E0B; }
+  .pct-high   { background: rgba(248,81,73,0.15);  color: #F85149; }
+
+  /* ── Status row ────────────────────────────────────────── */
+  .status-row {
+    margin-top: 14px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .status-badge {
+    font-size: 0.73rem;
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 6px;
+    padding: 4px 10px;
+    color: #8b949e;
+  }
+  .status-badge strong { color: #e6edf3; }
+
+  /* ── Empty/Loading state ───────────────────────────────── */
+  .loading {
+    text-align: center;
+    padding: 80px 20px;
+    color: #6e7681;
+  }
+  .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid #21262d;
+    border-top-color: #4F8EF7;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  /* ── Tooltip ────────────────────────────────────────────── */
+  [data-tip] { position: relative; }
+  [data-tip]:hover::before {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1c2128;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+    color: #e6edf3;
+    pointer-events: none;
+    z-index: 200;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #21262d; border-radius: 99px; }
+  ::-webkit-scrollbar-thumb:hover { background: #30363d; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="header-icon">📊</div>
+    <div>
+      <h1>Quota Usage Tracker</h1>
+      <div class="header-sub">Theo dõi mức sử dụng API của các model AI từ hệ thống Antigravity</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <button class="btn btn-ghost" data-tip="Yêu cầu kết nối lại với tiến trình IDE" onclick="doReconnect()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+      Reconnect
+    </button>
+    <button class="btn btn-primary" id="refreshBtn" onclick="doRefresh()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-.49-3.33"/></svg>
+      Refresh
+    </button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- Summary -->
+  <div class="summary-grid" id="summaryGrid"></div>
+
+  <!-- Refresh bar -->
+  <div class="refresh-bar" id="refreshBar">
+    <div class="refresh-dot empty" id="refreshDot"></div>
+    <span id="refreshTime">Đang tải trạng thái...</span>
+  </div>
+
+  <!-- Models -->
+  <div class="section-title">
+    <span>📦 Các Model</span>
+  </div>
+
+  <div id="modelsGrid" class="models-grid">
+    <div class="loading">
+      <div class="spinner"></div>
+      <div>Đang kết nối để tải dữ liệu...</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const vscode = acquireVsCodeApi();
+
+// ── Refresh ────────────────────────────────────────────────
+function doRefresh() {
+  const btn = document.getElementById('refreshBtn');
+  btn.classList.add('spinning');
+  setTimeout(() => btn.classList.remove('spinning'), 800);
+  vscode.postMessage({ type: 'refresh' });
+}
+
+function doReconnect() {
+  vscode.postMessage({ type: 'reconnect' });
+}
+
+function togglePinModel(id) {
+  vscode.postMessage({ type: 'togglePinModel', payload: id });
+}
+
+// ── Helpers ────────────────────────────────────────────────
+function pctClass(p) {
+  if (p >= 85) return 'pct-high';
+  if (p >= 55) return 'pct-medium';
+  return 'pct-low';
+}
+
+function fmtNum(n) {
+  if (!n && n !== 0) return '0';
+  if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+  return String(n);
+}
+
+function fmtTime(iso) {
+  if (!iso) return 'Chưa có dữ liệu';
+  const d = new Date(iso);
+  return d.toLocaleString('vi-VN', { hour12: false });
+}
+
+const HEX_PALETTE = [
+  '#4F8EF7', '#34D399', '#A78BFA', '#F59E0B', '#F97316', '#EC4899', 
+  '#14B8A6', '#06B6D4', '#8B5CF6', '#D946EF', '#F43F5E', '#10B981', 
+  '#3B82F6', '#6366F1', '#EAB308', '#84CC16', '#22C55E', '#0EA5E9'
+];
+let assignedColors = {};
+let colorIndex = 0;
+
+function colorForModel(id, label) {
+  const modelId = id || label || 'unknown';
+  if (!assignedColors[modelId]) {
+    assignedColors[modelId] = HEX_PALETTE[colorIndex % HEX_PALETTE.length];
+    colorIndex++;
+  }
+  return assignedColors[modelId];
+}
+
+function darken(hex, amount = 30) {
+  const num = parseInt(hex.slice(1), 16);
+  const r = Math.max(0, (num >> 16) - amount);
+  const g = Math.max(0, ((num >> 8) & 0xff) - amount);
+  const b = Math.max(0, (num & 0xff) - amount);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+
+// ── Render ─────────────────────────────────────────────────
+function render(data) {
+  const models = data.models || [];
+  const src = data.source || 'empty';
+  
+  // Update Source Status dot
+  const dot = document.getElementById('refreshDot');
+  dot.className = 'refresh-dot ' + (src === 'live' ? 'live' : src === 'cached' ? 'cached' : 'empty');
+  
+  let sourceText = 'Chưa kết nối';
+  if (src === 'live') sourceText = 'Live - Dữ liệu thực tế';
+  else if (src === 'cached') sourceText = 'Cached - Dữ liệu lưu lần cuối';
+  
+  document.getElementById('refreshTime').textContent = 
+    `${sourceText} | Cập nhật lúc: ${fmtTime(data.lastFetchAt || data.timestamp)}`;
+
+  // ── Summary cards
+  const totalModels = models.length;
+  const criticalCount = models.filter(m => {
+    const remPct = m.remainingPct ?? (100 - (m.usedPct ?? 0));
+    return remPct <= 20;
+  }).length;
+  const pc = data.promptCredits || { available: 0, monthly: 0, usedPct: 0, remainingPct: 0 };
+  const usedPc = (pc.monthly && pc.available) ? pc.monthly - pc.available : 0;
+
+  const summaryGrid = document.getElementById('summaryGrid');
+  summaryGrid.innerHTML = `
+    <div class="summary-card blue">
+      <div class="card-label">Tổng Models</div>
+      <div class="card-value">${totalModels}</div>
+      <div class="card-sub">đang được phân bổ quota</div>
+    </div>
+    <div class="summary-card ${pc.usedPct >= 85 ? 'red' : 'green'}">
+      <div class="card-label">Prompt Credits Sử Dụng</div>
+      <div class="card-value">${fmtNum(usedPc)}</div>
+      <div class="card-sub">đã dùng (${pc.usedPct || 0}%)</div>
+    </div>
+    <div class="summary-card ${pc.remainingPct <= 10 ? 'red' : 'amber'}">
+      <div class="card-label">Prompt Credits Còn Lại</div>
+      <div class="card-value">${fmtNum(pc.available)}</div>
+      <div class="card-sub">/ ${fmtNum(pc.monthly)} (${pc.remainingPct || 0}%)</div>
+    </div>
+    <div class="summary-card ${criticalCount > 0 ? 'red' : 'green'}">
+      <div class="card-label">Sắp hết quota</div>
+      <div class="card-value" style="color:${criticalCount > 0 ? '#f85149' : '#34D399'}">${criticalCount}</div>
+      <div class="card-sub">${criticalCount > 0 ? 'model cần chú ý ⚠' : 'Mọi thứ ổn ✓'}</div>
+    </div>
+  `;
+
+  // ── Model cards
+  const grid = document.getElementById('modelsGrid');
+  if (!models.length) {
+    if (src === 'empty') {
+      grid.innerHTML = '<div class="loading"><div>Không thiết lập được kết nối ngầm với Antigravity. Vui lòng mở IDE Antigravity trước, sau đó Refresh.</div></div>';
+    } else {
+      grid.innerHTML = '<div class="loading"><div>Không có dữ liệu quota nào.</div></div>';
+    }
+    return;
+  }
+
+  function getBrandInfo(label) {
+    const l = (label || '').toLowerCase();
+    if (l.includes('gemini')) return { name: 'Gemini Models', order: 1 };
+    if (l.includes('claude')) return { name: 'Claude Models', order: 2 };
+    if (l.includes('gpt')) return { name: 'GPT Models',    order: 3 };
+    return { name: 'Khác', order: 4 };
+  }
+
+  const groupedModels = {};
+  models.forEach(m => {
+    const brand = getBrandInfo(m.label);
+    if (!groupedModels[brand.name]) groupedModels[brand.name] = { order: brand.order, items: [] };
+    groupedModels[brand.name].items.push(m);
+  });
+  
+  const sortedBrands = Object.entries(groupedModels).sort((a,b) => a[1].order - b[1].order);
+
+  grid.innerHTML = sortedBrands.map(([brandName, brandData]) => {
+    let html = `<div style="grid-column: 1 / -1; margin-top: 14px; font-weight: 600; font-size: 0.85rem; color: #8b949e; display:flex; align-items:center;">
+       <span style="flex:1; height:1px; background:#21262d; margin-right: 12px"></span>
+       ${brandName}
+       <span style="flex:1; height:1px; background:#21262d; margin-left: 12px"></span>
+     </div>`;
+
+    html += brandData.items.map(m => {
+      const usedPct = m.usedPct ?? (100 - (m.remainingPct ?? 100));
+      const remPct  = m.remainingPct ?? (100 - usedPct);
+      const color   = colorForModel(m.id || '', m.label || '');
+      const isEx    = m.isExhausted || remPct === 0;
+
+      const actualColor = isEx ? '#f85149' : color;
+      const gradient = `linear-gradient(90deg, ${actualColor}, ${darken(actualColor, 20)})`;
+
+      return `
+        <div class="model-card" style="--card-glow: ${actualColor}22">
+          <div class="model-header">
+            <div class="model-info">
+              <div class="model-dot" style="background:${actualColor}; --dot-color:${actualColor}"></div>
+              <div class="model-name">${m.label}</div>
+            </div>
+            <button class="btn btn-ghost" style="padding: 6px 8px; font-size: 1.1rem; border-radius: 8px;" onclick="togglePinModel('${m.id}')" title="Ghim model này xuống thanh StatusBar góc dưới cùng VS Code">${(data.pinnedModels || []).includes(m.id) ? '❌' : '📌'}</button>
+          </div>
+
+          <!-- Usage -->
+          <div class="metric-block" style="margin-bottom: 20px;">
+            <div class="metric-row">
+              <span class="metric-label">Quota Còn Lại</span>
+              <span class="metric-values">
+                <span class="metric-used">${remPct}%</span>
+                <span class="pct-badge ${badgeCls(usedPct)}">${isEx ? '🚫 cạn kiệt' : 'ok'}</span>
+              </span>
+            </div>
+            <div class="progress-track" style="margin-top: 8px;">
+              <div class="progress-fill" style="width:${remPct}%; background: ${gradient}; box-shadow: 0 0 10px ${actualColor}aa;"></div>
+            </div>
+          </div>
+
+          <!-- Remaining/Reset Status -->
+          <div class="status-row">
+            ${m.resetInFmt ? `<span class="status-badge" style="background: rgba(48, 54, 61, 0.4)">🔄 Reset sau: <strong>${m.resetInFmt}</strong></span>` : ''}
+            ${isEx ? `<span class="status-badge" style="color: #f85149; border-color: #f8514944; background: #f8514911">⚠ Đã cạn kiệt Quota</span>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    return html;
+  }).join('');
+}
+
+function badgeCls(usedPct) {
+  if (usedPct >= 85) return 'pct-high';
+  if (usedPct >= 55) return 'pct-medium';
+  return 'pct-low';
+}
+
+// ── Message listener ────────────────────────────────────────
+window.addEventListener('message', (event) => {
+  const { type, payload } = event.data;
+  if (type === 'data') render(payload);
+});
+
+// Ask for initial data
+doRefresh();
+</script>
+</body>
+</html>

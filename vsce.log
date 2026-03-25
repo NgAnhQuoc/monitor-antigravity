@@ -1,0 +1,20 @@
+ INFO  Files included in the VSIX:
+auto-trace-retry-antigravity-1.2.0.vsix
+├─ [Content_Types].xml 
+├─ extension.vsixmanifest 
+└─ extension/
+   ├─ LICENSE.txt 
+   ├─ README.md [1.92 KB]
+   ├─ package.json [4.8 KB]
+   ├─ vsce.log 
+   ├─ images/
+   │  ├─ icon-activity.svg [0.88 KB]
+   │  └─ icon.png [0.99 KB]
+   └─ src/
+      ├─ antigravityClient.js [10.72 KB]
+      ├─ extension.js [17.37 KB]
+      ├─ quotaPanel.js [22.69 KB]
+      ├─ quotaTracker.js [3.63 KB]
+      └─ quotaViewProvider.js [11.61 KB]
+
+ DONE  Packaged: auto-retry-antigravity-1.2.0.vsix (13 files, 26.35 KB)

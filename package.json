@@ -1,0 +1,183 @@
+{
+  "name": "monitor-antigravity",
+  "displayName": "Monitor for Antigravity IDE",
+  "description": "Theo dõi quota sử dụng và tự động retry trong Antigravity IDE",
+  "version": "1.0.1",
+  "publisher": "monitor-antigravity",
+  "repository": { "type": "git", "url": "https://github.com/monitor-antigravity/monitor-antigravity" },
+  "license": "MIT",
+  "homepage": "https://github.com/monitor-antigravity/monitor-antigravity",
+  "icon": "images/icon.png",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "antigravity",
+    "auto-retry",
+    "retry",
+    "error",
+    "ai"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "autoRetry-explorer",
+          "title": "Auto-Retry Quota",
+          "icon": "images/icon-activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "autoRetry-explorer": [
+        {
+          "type": "webview",
+          "id": "autoRetry.quotaView",
+          "name": "Dashboard Quota",
+          "icon": "images/icon-activity.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "autoRetry.enable",
+        "title": "Auto-Retry: Bật tự động retry"
+      },
+      {
+        "command": "autoRetry.disable",
+        "title": "Auto-Retry: Tắt tự động retry"
+      },
+      {
+        "command": "autoRetry.triggerNow",
+        "title": "Auto-Retry: Retry ngay bây giờ",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "autoRetry.resetStats",
+        "title": "Auto-Retry: Reset thống kê"
+      },
+      {
+        "command": "autoRetry.showQuota",
+        "title": "Auto-Retry: Đồ thị quota usage 📊",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "autoRetry.showStatus",
+        "title": "Auto-Retry: Xem trạng thái & cài đặt"
+      },
+      {
+        "command": "autoRetry.reconnect",
+        "title": "Auto-Retry: Kết nối lại Antigravity"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "autoRetry.triggerNow",
+        "key": "ctrl+shift+r",
+        "mac": "cmd+shift+r",
+        "when": "editorFocus || !editorFocus"
+      }
+    ],
+    "configuration": {
+      "title": "Auto-Retry for Antigravity IDE",
+      "properties": {
+        "autoRetry.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Bật/tắt tính năng tự động retry"
+        },
+        "autoRetry.delayMs": {
+          "type": "number",
+          "default": 2000,
+          "minimum": 500,
+          "maximum": 30000,
+          "description": "Thời gian chờ (ms) trước khi tự động retry"
+        },
+        "autoRetry.maxRetries": {
+          "type": "number",
+          "default": 5,
+          "minimum": 1,
+          "maximum": 20,
+          "description": "Số lần retry tối đa liên tiếp trước khi dừng"
+        },
+        "autoRetry.cooldownMs": {
+          "type": "number",
+          "default": 30000,
+          "minimum": 5000,
+          "description": "Thời gian cooldown (ms) sau khi đạt max retries"
+        },
+        "autoRetry.retryCommand": {
+          "type": "string",
+          "default": "",
+          "description": "Command ID của Antigravity để retry (để trống = tự động tìm)"
+        },
+        "autoRetry.watchDiagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Theo dõi lỗi từ Diagnostics (Problems panel)"
+        },
+        "autoRetry.watchOutputChannel": {
+          "type": "boolean",
+          "default": true,
+          "description": "Theo dõi lỗi từ Output channel"
+        },
+        "autoRetry.errorKeywords": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "error",
+            "failed",
+            "failure",
+            "timeout",
+            "something went wrong",
+            "request failed",
+            "network error",
+            "lỗi",
+            "thất bại",
+            "thử lại",
+            "terminate",
+            "terminated"
+          ],
+          "description": "Danh sách từ khóa để phát hiện lỗi trong output"
+        }
+      }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "autoRetry.enable"
+        },
+        {
+          "command": "autoRetry.disable"
+        },
+        {
+          "command": "autoRetry.triggerNow"
+        },
+        {
+          "command": "autoRetry.resetStats"
+        },
+        {
+          "command": "autoRetry.showQuota"
+        },
+        {
+          "command": "autoRetry.showStatus"
+        },
+        {
+          "command": "autoRetry.reconnect"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "package": "node_modules/.bin/vsce package --no-dependencies < /dev/null"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^2.32.0"
+  }
+}
